@@ -442,9 +442,18 @@ a.card,a.feat,a.row,a.pub,a.hit,a.crumb{color:inherit;text-decoration:none}
 .reltoggle button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
 .relday{margin-top:28px}
 .relday .shead{align-items:baseline;flex-wrap:wrap;row-gap:4px;column-gap:16px}
-.card.rel .relcatch{display:inline-flex;align-items:center;gap:6px;font-size:.74rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--lime-text)}
-.card.rel .relcatch svg{width:22px;height:10px}
-div.card.rel{cursor:default}
+.relpub{margin:22px 0 0;color:var(--ink2)}
+.rellist{list-style:none;margin:6px 0 0;padding:0}
+.rellist li{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid var(--rule)}
+.rellist li:first-child{border-top:1px solid var(--rule)}
+.sec .rellist li:first-child{border-top:0}
+.rellist .t{min-width:0}
+.rellist b{font-weight:600;font-size:1rem;line-height:1.3}
+.rellist .t .meta{display:block;color:var(--ink2);margin-top:2px}
+.relcatch{flex:none;display:inline-flex;align-items:center;gap:6px;font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--lime-text);white-space:nowrap}
+.relcatch svg{width:22px;height:10px}
+.relcatch:hover{text-decoration:underline;text-underline-offset:3px}
+@media (max-width:640px){.rellist li{flex-direction:column;gap:4px}}
 .relempty{margin:24px 0;color:var(--ink2)}
 .relempty .link{text-decoration:underline;color:var(--ink)}
 .relcredit{margin:40px 0 0}
@@ -723,12 +732,17 @@ const relNum = r=>r.number?" #"+r.number:"";
 /* the recap to read before this release, if Meanwhile has it */
 function relPrev(r){ const s=r.series_id&&findSeries(r.series_id); if(!s) return null; const n=parseFloat(r.number);
   const before=s.issues.filter(i=>i.recap && (isNaN(n)||i.n<n)); const p=before[before.length-1]; return p?{s,i:p}:null; }
-const releaseCard = r=>{ const p=relPrev(r), s=r.series_id&&findSeries(r.series_id);
-  const inner=`<div class="img">${r.cover_url?`<img src="${esc(r.cover_url)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`:""}</div><b>${esc(r.title)}${esc(relNum(r))}</b><span class="meta">${esc(r.publisher||"")}</span>${p?`<span class="relcatch">Recap of #${p.i.n} ${ARROW}</span>`:""}`;
-  return p ? `<button class="card rel" data-href="${key(p.s,p.i.n)}">${inner}</button>` : s ? `<button class="card rel" data-href="${s.id}">${inner}</button>` : `<div class="card rel">${inner}</div>`; };
+/* a plain list row: no cover, and only the recap link is clickable, so nothing looks like a recap that doesn't exist */
+const releaseRow = (r, showPub)=>{ const p=relPrev(r);
+  return `<li><span class="t"><b>${esc(r.title)}${esc(relNum(r))}</b>${showPub?`<span class="meta">${esc(r.publisher||"")}</span>`:""}</span>${p?`<button class="relcatch" data-href="${key(p.s,p.i.n)}">Catch up: #${p.i.n} recap ${ARROW}</button>`:""}</li>`; };
+const byTitle = (a,b)=>a.title.localeCompare(b.title) || (parseFloat(a.number)||0)-(parseFloat(b.number)||0);
 /* this week and last week (Comic Vine fills dates in around release day), newest first */
 const upcoming = ()=>{ const ws=weekStart(new Date()); ws.setDate(ws.getDate()-7);
-  return RELEASES.filter(r=>rdate(r.release_date)>=ws).sort((a,b)=>a.release_date<b.release_date?1:a.release_date>b.release_date?-1:0); };
+  const seen=new Set(), nk=r=>[r.publisher_id,(r.title||"").toLowerCase().replace(/[^a-z0-9]/g,""),r.number||""].join(":");
+  return RELEASES.filter(r=>rdate(r.release_date)>=ws)
+    .sort((a,b)=>(b.id.startsWith("gcd-"))-(a.id.startsWith("gcd-"))) /* if both sources list a comic, keep one */
+    .filter(r=>{ const k=nk(r); if(seen.has(k)) return false; seen.add(k); return true; })
+    .sort((a,b)=>a.release_date<b.release_date?1:a.release_date>b.release_date?-1:0); };
 /* the newest week that has releases, for the home rail */
 const newestWeek = ()=>{ const all=upcoming(); if(!all.length) return []; const w=relWhen(all[0].release_date); return all.filter(r=>relWhen(r.release_date)===w); };
 function releasesView(){
@@ -744,7 +758,8 @@ function releasesView(){
     ${!all.length?`<p class="relempty">This week's comics are on the way. Check back Wednesday.</p>`
       : !list.length?`<p class="relempty">None of the series on Meanwhile have new issues this week or last. <button class="link" data-relmode="all">See everything that's new</button></p>`
       : days.map(d=>{ const items=list.filter(r=>r.release_date===d); return `<section class="relday"><div class="shead"><h2 class="cond">${relWhen(d)}</h2><span class="meta">${relLong(d)} · ${items.length} comic${items.length===1?"":"s"}</span></div>
-        <div class="grid">${items.map(releaseCard).join("")}</div></section>`; }).join("")}
+        ${[...new Set(items.map(r=>r.publisher||""))].sort().map(pub=>`<p class="meta relpub">${esc(pub)}</p>
+          <ul class="rellist">${items.filter(r=>(r.publisher||"")===pub).sort(byTitle).map(r=>releaseRow(r,false)).join("")}</ul>`).join("")}</section>`; }).join("")}
     <p class="meta relcredit">Release dates from the <a href="https://www.comics.org/" target="_blank" rel="noopener">Grand Comics Database</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>) and <a href="https://comicvine.gamespot.com/" target="_blank" rel="noopener">Comic Vine</a>. Dates can shift, so check with your shop.</p>
   </div>`;
 }
@@ -785,9 +800,9 @@ function home(){
   </section>
 
   ${(()=>{ const wk=newestWeek(); if(!wk.length) return ""; const lbl=relWhen(wk[0].release_date)==="Last week"?"New last week":"New this week";
-    const mineFirst=[...wk].sort((a,b)=>(!!relPrev(b))-(!!relPrev(a)) || (!!b.series_id)-(!!a.series_id));
+    const mineFirst=[...wk].sort((a,b)=>(!!relPrev(b))-(!!relPrev(a)) || (!!b.series_id)-(!!a.series_id) || byTitle(a,b));
     return `<section class="sec"><div class="wrap"><div class="shead"><h2 class="cond">${lbl}</h2><a class="seeall" href="/releases">See all <span>${wk.length}</span>${ARROW}</a></div></div>
-    <div class="rail">${mineFirst.slice(0,RAIL_MAX).map(releaseCard).join("")}</div></section>`; })()}
+    <div class="wrap"><ul class="rellist">${mineFirst.slice(0,6).map(r=>releaseRow(r,true)).join("")}</ul></div></section>`; })()}
 
   <section class="sec"><div class="wrap"><div class="shead"><h2 class="cond">Popular</h2><a class="seeall" href="#all-series">See all <span>${SERIES.length}</span>${ARROW}</a></div></div>
     <div class="rail">${popularSeries().slice(0,RAIL_MAX).map(seriesCard).join("")}</div>

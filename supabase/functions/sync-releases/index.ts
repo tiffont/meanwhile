@@ -149,17 +149,19 @@ async function run() {
         rows.forEach((v: any) => vols.set(v.id, v));
         if (rows.length) await upsert("cv_volumes", rows);
       }
-      let covers = 0, added = 0;
+      let covers = 0, added = 0; const dupes: string[] = [];
       for (const i of issues) {
         const v = vols.get(i.volume?.id); const pid = v && pubBy.get(pubCore(v.publisher || ""));
         if (!pid || !i.store_date) continue;
         const k = keyOf(pid, v.name, i.issue_number), img = i.image?.medium_url || i.image?.small_url || null, have = out.get(k);
-        if (have) { if (!have.cover_url && img) { have.cover_url = img; covers++; } continue; }
+        if (have) { if (!have.cover_url && img) { have.cover_url = img; covers++; } dupes.push("cv-" + i.id); continue; }
         out.set(k, { id: "cv-" + i.id, release_date: i.store_date, title: v.name, number: i.issue_number || null, name: i.name || null, publisher: pubs.find((p) => p.id === pid).name,
           publisher_id: pid, series_id: seriesBy.get(pid + ":" + norm(v.name || "")) || null, cover_url: img, source_url: i.site_detail_url || null });
         added++;
       }
-      stats.comicvine = { fetched: issues.length, covers, added };
+      // the same comic saved earlier from Comic Vine, now listed by GCD
+      for (let k = 0; k < dupes.length; k += 100) await db(`releases?id=in.(${dupes.slice(k, k + 100).map((d) => `"${d}"`).join(",")})`, { method: "DELETE" });
+      stats.comicvine = { fetched: issues.length, covers, added, merged: dupes.length };
     } catch (e) { stats.comicvine = { error: String((e as Error).message || e) }; }
   }
 

@@ -436,13 +436,22 @@ footer p{margin:10px 0 0;font-size:.78rem;max-width:52ch}
 a.card,a.feat,a.row,a.pub,a.hit,a.crumb{color:inherit;text-decoration:none}
 
 /* release calendar */
-.reltoggle{display:inline-flex;gap:6px;margin:4px 0 8px;padding:4px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--edge)}
-.reltoggle button{height:34px;padding:0 14px;border-radius:999px;font-size:.78rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--ink2)}
-.reltoggle button span{font-weight:600;opacity:.7;margin-left:4px}
-.reltoggle button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
 .relday{margin-top:28px}
 .relday .shead{align-items:baseline;flex-wrap:wrap;row-gap:4px;column-gap:16px}
-.relpub{margin:22px 0 0;color:var(--ink2)}
+.relacc{border-bottom:1px solid var(--rule)}
+.relacc summary{display:flex;align-items:center;gap:14px;padding:10px 0;cursor:pointer;list-style:none}
+.relacc summary::-webkit-details-marker{display:none}
+.relacc .plogo{flex:none;width:44px;height:44px;border-radius:8px;background:var(--black);box-shadow:inset 0 0 0 1px var(--edge);display:grid;place-items:center;overflow:hidden;font-family:var(--display);font-weight:800;font-size:.62rem;text-transform:uppercase;color:#fff;text-align:center;line-height:1}
+.relacc .plogo img{max-width:72%;max-height:72%;object-fit:contain}
+.relacc .pn{flex:1;min-width:0;font-weight:700;font-size:1rem}
+.relacc .pn .meta{display:block;color:var(--ink2);font-weight:400;margin-top:2px}
+.relacc .pn .meta em{font-style:normal;color:var(--lime-text);font-weight:700}
+.relacc .chev{flex:none;width:10px;height:10px;border:2px solid var(--ink2);border-top:0;border-left:0;transform:rotate(45deg);margin:0 6px 4px 0;transition:transform .2s}
+.relacc[open] .chev{transform:rotate(-135deg);margin-bottom:-4px}
+.relacc .rellist{margin:0 0 10px 58px}
+.relacc .rellist li:first-child{border-top:1px solid var(--rule)}
+.relacc .rellist li:last-child{border-bottom:0}
+@media (max-width:640px){.relacc .rellist{margin-left:0}}
 .rellist{list-style:none;margin:6px 0 0;padding:0}
 .rellist li{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid var(--rule)}
 .rellist li:first-child{border-top:1px solid var(--rule)}
@@ -663,7 +672,7 @@ const allIssues = ()=>SERIES.flatMap(s=>s.issues.map(i=>({s,i}))).sort((a,b)=>ne
 const recapsIn = s=>s.issues.filter(i=>i.recap).length;
 const issueTitle = (s,i)=> i.title || `Issue #${i.n}`;
 const coverOf = s=>{ const c=[...s.issues].reverse().find(i=>i.cover); return c&&c.cover; };
-let VIDEOS = {}, RELEASES = [], relMode = null;
+let VIDEOS = {}, RELEASES = [];
 const img = (src,n)=> src ? `<img src="${src}" alt="" loading="lazy"${VIDEOS[src]?` data-video="${esc(VIDEOS[src])}"`:""} onerror="this.style.visibility='hidden'">` : `<div class="ph" style="position:absolute;inset:0"><span>#${n}</span></div>`;
 /* animated covers: play on hover */
 document.addEventListener("pointerover",e=>{
@@ -746,20 +755,23 @@ const upcoming = ()=>{ const ws=weekStart(new Date()); ws.setDate(ws.getDate()-7
 /* the newest week that has releases, for the home rail */
 const newestWeek = ()=>{ const all=upcoming(); if(!all.length) return []; const w=relWhen(all[0].release_date); return all.filter(r=>relWhen(r.release_date)===w); };
 function releasesView(){
-  const all=upcoming(), mine=all.filter(r=>r.series_id&&findSeries(r.series_id));
-  const mode = relMode || (mine.length?"mine":"all"), list = mode==="mine"?mine:all;
-  const days=[...new Set(list.map(r=>r.release_date))];
+  const all=upcoming(), wk=r=>weekStart(rdate(r.release_date)).getTime(), weeks=[...new Set(all.map(wk))];
+  const wedLong=t=>{ const d=new Date(t); d.setDate(d.getDate()+3); return d.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"}); };
+  /* one collapsible row per publisher, so a week of 70+ comics fits on a screen */
+  const pubGroup = items=>{ const pid=items[0].publisher_id, pb=PUBLISHERS.find(x=>x.id===pid), name=pb?pb.name:(items[0].publisher||"");
+    const catchUps=items.filter(r=>relPrev(r)).length;
+    return `<details class="relacc"><summary><span class="plogo" aria-hidden="true">${pb&&pb.logo?`<img src="${esc(pb.logo)}" alt="" loading="lazy">`:esc(name)}</span>
+      <span class="pn">${esc(name)}<span class="meta">${items.length} comic${items.length===1?"":"s"}${catchUps?` · <em>${catchUps} to catch up on</em>`:""}</span></span><span class="chev" aria-hidden="true"></span></summary>
+      <ul class="rellist">${[...items].sort((a,b)=>(!!relPrev(b))-(!!relPrev(a)) || byTitle(a,b)).map(r=>releaseRow(r,false)).join("")}</ul></details>`; };
   app.innerHTML = `<div class="wrap">
     <button class="crumb" data-href="home"><svg><use href="#i-back"/></svg>Home</button>
     <div class="lhead"><h1 class="cond">New comics</h1><span class="meta">This week and last · new issues every Wednesday</span></div>
-    ${all.length?`<div class="reltoggle" role="group" aria-label="Which releases">
-      <button data-relmode="mine" aria-pressed="${mode==="mine"}">On Meanwhile <span>${mine.length}</span></button>
-      <button data-relmode="all" aria-pressed="${mode==="all"}">All <span>${all.length}</span></button></div>`:""}
     ${!all.length?`<p class="relempty">This week's comics are on the way. Check back Wednesday.</p>`
-      : !list.length?`<p class="relempty">None of the series on Meanwhile have new issues this week or last. <button class="link" data-relmode="all">See everything that's new</button></p>`
-      : days.map(d=>{ const items=list.filter(r=>r.release_date===d); return `<section class="relday"><div class="shead"><h2 class="cond">${relWhen(d)}</h2><span class="meta">${relLong(d)} · ${items.length} comic${items.length===1?"":"s"}</span></div>
-        ${[...new Set(items.map(r=>r.publisher||""))].sort().map(pub=>`<p class="meta relpub">${esc(pub)}</p>
-          <ul class="rellist">${items.filter(r=>(r.publisher||"")===pub).sort(byTitle).map(r=>releaseRow(r,false)).join("")}</ul>`).join("")}</section>`; }).join("")}
+      : weeks.map(w=>{ const items=all.filter(r=>wk(r)===w);
+        const groups=[...new Set(items.map(r=>r.publisher_id))].map(pid=>items.filter(r=>r.publisher_id===pid))
+          .sort((a,b)=>(b.some(relPrev))-(a.some(relPrev)) || b.length-a.length);
+        return `<section class="relday"><div class="shead"><h2 class="cond">${relWhen(items[0].release_date)}</h2><span class="meta">${wedLong(w)} · ${items.length} comic${items.length===1?"":"s"}</span></div>
+        ${groups.map(pubGroup).join("")}</section>`; }).join("")}
     <p class="meta relcredit">Release dates from the <a href="https://www.comics.org/" target="_blank" rel="noopener">Grand Comics Database</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>) and <a href="https://comicvine.gamespot.com/" target="_blank" rel="noopener">Comic Vine</a>. Dates can shift, so check with your shop.</p>
   </div>`;
 }
@@ -1073,7 +1085,6 @@ document.addEventListener("click", e=>{
   if(t.hasAttribute("data-search")){ sb.hidden ? openSearch() : closeSearch(); return; }
   if(t.hasAttribute("data-closesearch")){ closeSearch(); return; }
   if(t.dataset.href){ go(t.dataset.href); return; }
-  if(t.dataset.relmode){ relMode=t.dataset.relmode; releasesView(); linkify(app); return; }
   if(t.dataset.request!==undefined){ sbFetch("requests",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify({query:t.dataset.request.slice(0,200)})}).catch(()=>{}); toast("Noted — added to the list"); return; }
   if(!app.contains(t)) return;
   const cur = app.dataset.cur && app.dataset.cur.match(/^(.*)-(\d+)$/);

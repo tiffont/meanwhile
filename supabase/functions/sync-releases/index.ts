@@ -18,21 +18,28 @@ async function db(path: string, init: RequestInit = {}) {
 async function cv(resource: string, params: Record<string, string>, key: string) {
   const q = new URLSearchParams({ api_key: key, format: "json", ...params });
   const r = await fetch(`${CV}/${resource}/?${q}`, { headers: { "User-Agent": UA } });
-  if (!r.ok) throw new Error(`comicvine ${r.status}`);
-  const j = await r.json();
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(`comicvine ${r.status}: ${j.error || "no details"}`);
   if (j.status_code !== 1) throw new Error(`comicvine: ${j.error}`);
   await sleep(1000); // stay well under Comic Vine's rate limits
   return j;
 }
 
 Deno.serve(async (req) => {
-  const key = Deno.env.get("COMICVINE_KEY");
+  const key = (Deno.env.get("COMICVINE_KEY") || "").trim();
   if (!key) return Response.json({ ok: false, reason: "COMICVINE_KEY not set yet" });
   // public endpoint, so it runs at most once every 6 hours no matter who calls it
   const state: any[] = await db("sync_state?select=last_run&key=eq.releases");
   if (state[0] && Date.now() - new Date(state[0].last_run).getTime() < 6 * 3600_000) return Response.json({ ok: true, skipped: "ran recently" });
   await db("sync_state", { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify([{ key: "releases", last_run: new Date().toISOString() }]) });
 
+  try { return await run(key); } catch (e) {
+    await db("sync_state?key=eq.releases", { method: "DELETE" }).catch(() => {}); // let the next run try again
+    return Response.json({ ok: false, error: String(e.message || e) }, { status: 502 });
+  }
+});
+
+async function run(key: string) {
   const from = new Date(); from.setUTCDate(from.getUTCDate() - 7);
   const to = new Date(); to.setUTCDate(to.getUTCDate() + 28);
   const started = Date.now(), budget = () => Date.now() - started < 100_000; // edge functions have a time limit
@@ -83,4 +90,4 @@ Deno.serve(async (req) => {
   await db(`releases?release_date=lt.${day(old)}`, { method: "DELETE" });
 
   return Response.json({ ok: true, fetched: issues.length, kept: rows.length, linked: rows.filter((r) => r.series_id).length });
-});
+}

@@ -1,0 +1,6 @@
+{
+  "name": "meanwhile",
+  "private": true,
+  "engines": { "node": "22.x" },
+  "dependencies": { "jsdom": "^26.1.0" }
+}

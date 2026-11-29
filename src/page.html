@@ -431,6 +431,24 @@ footer p{margin:10px 0 0;font-size:.78rem;max-width:52ch}
 .leftoff{display:block;padding:16px 0;border-bottom:1px solid var(--rule)}
 .leftoff .n{font-size:3rem;line-height:.55;color:var(--lime-text)}
 .leftoff p{margin:0;font-size:17px;line-height:1.45;font-weight:500}
+
+/* real links that replaced in-app buttons */
+a.card,a.feat,a.row,a.pub,a.hit,a.crumb{color:inherit;text-decoration:none}
+
+/* release calendar */
+.reltoggle{display:inline-flex;gap:6px;margin:4px 0 8px;padding:4px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--edge)}
+.reltoggle button{height:34px;padding:0 14px;border-radius:999px;font-size:.78rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--ink2)}
+.reltoggle button span{font-weight:600;opacity:.7;margin-left:4px}
+.reltoggle button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.relday{margin-top:28px}
+.relday .shead{align-items:baseline;flex-wrap:wrap;row-gap:4px;column-gap:16px}
+.card.rel .relcatch{display:inline-flex;align-items:center;gap:6px;font-size:.74rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--lime-text)}
+.card.rel .relcatch svg{width:22px;height:10px}
+div.card.rel{cursor:default}
+.relempty{margin:24px 0;color:var(--ink2)}
+.relempty .link{text-decoration:underline;color:var(--ink)}
+.relcredit{margin:40px 0 0}
+.relcredit a{text-decoration:underline}
 </style>
 </head>
 <body>
@@ -459,7 +477,7 @@ footer p{margin:10px 0 0;font-size:.78rem;max-width:52ch}
 <footer><div class="wrap fgrid">
 <div class="fmain"><div class="fbrand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="logo">Meanwhile…</span></div>
 <p class="fabout">Quick recaps of comics you've already read, so you can jump into the next issue without rereading the last one. <b class="spoil-note">Heads up: this is not a spoiler-free site.</b></p></div>
-<nav class="flinks" aria-label="Legal"><a href="#terms">Terms</a><a href="#privacy">Privacy</a></nav>
+<nav class="flinks" aria-label="Legal"><a href="/releases">Releases</a><a href="#terms">Terms</a><a href="#privacy">Privacy</a></nav>
 <p class="fcopy">© <span id="yr"></span> Meanwhile…</p></div></footer>
 <div class="toast" id="toast"></div>
 
@@ -509,7 +527,7 @@ const analytics = {
     document.head.appendChild(sc);
     this.ready=true;
   },
-  page(name){ if(this.ready) gtag("event","page_view",{ page_title:name, page_location:location.href, page_path:"/"+(location.hash||"#home") }); },
+  page(name){ if(this.ready) gtag("event","page_view",{ page_title:name, page_location:location.href, page_path:location.pathname }); },
   event(name, params={}){ if(this.ready) gtag("event", name, params); }
 };
 
@@ -542,7 +560,7 @@ const ads = {
 };
 
 /* ---------- social share ---------- */
-function shareUrl(hash){ const base = CONFIG.siteUrl ? CONFIG.siteUrl.replace(/\/$/,"")+"/" : location.href.split("#")[0]; return base+"#"+hash; }
+function shareUrl(hash){ return (CONFIG.siteUrl || location.origin).replace(/\/$/,"") + P(hash); }
 function shareBar(hash, text, label="Share this recap"){
   const u=encodeURIComponent(shareUrl(hash)), t=encodeURIComponent(text);
   const nets=[
@@ -579,11 +597,15 @@ async function sbFetch(path, opts={}){
   return r.status===201||r.status===204 ? null : r.json();
 }
 async function loadData(){
-  const [pubs, series, issues] = await Promise.all([
+  const pre=document.getElementById("mw-data");
+  const since = new Date(Date.now()-7*864e5).toISOString().slice(0,10);
+  const [pubs, series, issues, rels] = pre ? JSON.parse(pre.textContent) : await Promise.all([
     sbFetch("publishers?select=*&order=name"),
     sbFetch("series?select=*"),
-    sbFetch("issues?select=*&status=eq.published&order=published_at.asc")
+    sbFetch("issues?select=*&status=eq.published&order=published_at.asc"),
+    sbFetch(`releases?select=*&release_date=gte.${since}&order=release_date.asc,title.asc&limit=2000`).catch(()=>[])
   ]);
+  RELEASES = rels || [];
   PUBLISHERS = pubs.map(p=>({ id:p.id, name:p.name, logo:p.logo_url }));
   const pname = Object.fromEntries(PUBLISHERS.map(p=>[p.id,p.name]));
   const byS = {};
@@ -610,6 +632,20 @@ const store = {
 let readSet = new Set(store.get("read", []));
 const saveRead = ()=>store.set("read",[...readSet]);
 const key = (s,n)=>s.id+"-"+n;
+/* page keys <-> real addresses: "home" -> "/", "legion-of-super-heroes-3" -> "/legion-of-super-heroes/3" */
+const LIST_PATHS = {"all-latest":"latest","all-series":"series","all-publishers":"publishers"};
+function P(h){ if(!h||h==="home") return "/"; if(LIST_PATHS[h]) return "/"+LIST_PATHS[h];
+  const m=h.match(/^(.*)-(\d+)$/); if(m && findSeries(m[1])) return "/"+m[1]+"/"+m[2]; return "/"+h; }
+function H(path){ let p=path; try{ p=decodeURIComponent(path); }catch(e){} p=p.split(/[?#]/)[0].replace(/^\/+|\/+$/g,"");
+  if(!p) return "home"; const l=Object.keys(LIST_PATHS).find(k=>LIST_PATHS[k]===p); if(l) return l;
+  const m=p.match(/^([^/]+)\/(\d+)$/); return m ? m[1]+"-"+m[2] : p; }
+/* turn in-app buttons and old #links into real links, so search engines can follow them */
+function linkify(root){
+  root.querySelectorAll('a[href^="#"]').forEach(a=>{ const h=a.getAttribute("href").slice(1); if(h) a.setAttribute("href",P(h)); });
+  root.querySelectorAll("button[data-href]:not([disabled])").forEach(b=>{
+    const a=document.createElement("a"); for(const at of b.attributes) a.setAttribute(at.name,at.value);
+    a.setAttribute("href",P(b.dataset.href)); a.removeAttribute("type"); while(b.firstChild) a.appendChild(b.firstChild); b.replaceWith(a); });
+}
 
 const app = document.getElementById("app");
 const esc = s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -618,7 +654,7 @@ const allIssues = ()=>SERIES.flatMap(s=>s.issues.map(i=>({s,i}))).sort((a,b)=>ne
 const recapsIn = s=>s.issues.filter(i=>i.recap).length;
 const issueTitle = (s,i)=> i.title || `Issue #${i.n}`;
 const coverOf = s=>{ const c=[...s.issues].reverse().find(i=>i.cover); return c&&c.cover; };
-let VIDEOS = {};
+let VIDEOS = {}, RELEASES = [], relMode = null;
 const img = (src,n)=> src ? `<img src="${src}" alt="" loading="lazy"${VIDEOS[src]?` data-video="${esc(VIDEOS[src])}"`:""} onerror="this.style.visibility='hidden'">` : `<div class="ph" style="position:absolute;inset:0"><span>#${n}</span></div>`;
 /* animated covers: play on hover */
 document.addEventListener("pointerover",e=>{
@@ -657,7 +693,7 @@ const RAIL_MAX = 10;
 const popularSeries = ()=>[...SERIES].map(s=>({s, v:s.issues.reduce((a,i)=>a+(i.views||0),0), t:Math.max(...s.issues.map(i=>+new Date(i.publishedAt)))}))
   .sort((a,b)=>b.v-a.v||b.t-a.t).map(x=>x.s);
 let tt; function toast(m){ const t=document.getElementById("toast"); t.textContent=m; t.classList.add("show"); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove("show"),1800); }
-function go(h){ closeSearch(); if(location.hash==="#"+h) route(); else location.hash=h; }
+function go(h){ closeSearch(); const p=P(h); if(location.pathname!==p) history.pushState(null,"",p); route(); }
 
 const ARROW = `<svg viewBox="0 0 40 16" aria-hidden="true"><path d="M1 8h36M30 2l7 6-7 6" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="butt" stroke-linejoin="miter"/></svg>`;
 const recapCard = ({s,i})=>`<button class="card" data-href="${key(s,i.n)}"><div class="img">${img(i.cover,i.n)}</div><b>${esc(s.title)} #${i.n}</b><span class="meta">${esc(s.publisher)}</span></button>`;
@@ -677,6 +713,44 @@ function listView(id){
     ${ads.slot("list")}
   </div>`;
 }
+/* ---------- release calendar ---------- */
+const rdate = d=>{ const [y,m,dd]=d.split("-").map(Number); return new Date(y,m-1,dd); };
+const weekStart = d=>{ const x=new Date(d); x.setHours(0,0,0,0); x.setDate(x.getDate()-x.getDay()); return x; };
+function relWhen(d){ const w=(weekStart(rdate(d))-weekStart(new Date()))/(7*864e5);
+  return w===0?"This week":w===1?"Next week":w===-1?"Last week":rdate(d).toLocaleDateString("en-US",{month:"long",day:"numeric"}); }
+const relLong = d=>rdate(d).toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"});
+const relNum = r=>r.number?" #"+r.number:"";
+/* the recap to read before this release, if Meanwhile has it */
+function relPrev(r){ const s=r.series_id&&findSeries(r.series_id); if(!s) return null; const n=parseFloat(r.number);
+  const before=s.issues.filter(i=>i.recap && (isNaN(n)||i.n<n)); const p=before[before.length-1]; return p?{s,i:p}:null; }
+const releaseCard = r=>{ const p=relPrev(r), s=r.series_id&&findSeries(r.series_id);
+  const inner=`<div class="img">${r.cover_url?`<img src="${esc(r.cover_url)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`:""}</div><b>${esc(r.title)}${esc(relNum(r))}</b><span class="meta">${esc(r.publisher||"")}</span>${p?`<span class="relcatch">Recap of #${p.i.n} ${ARROW}</span>`:""}`;
+  return p ? `<button class="card rel" data-href="${key(p.s,p.i.n)}">${inner}</button>` : s ? `<button class="card rel" data-href="${s.id}">${inner}</button>` : `<div class="card rel">${inner}</div>`; };
+const upcoming = ()=>{ const ws=weekStart(new Date()); return RELEASES.filter(r=>rdate(r.release_date)>=ws); };
+function releasesView(){
+  const all=upcoming(), mine=all.filter(r=>r.series_id&&findSeries(r.series_id));
+  const mode = relMode || (mine.length?"mine":"all"), list = mode==="mine"?mine:all;
+  const days=[...new Set(list.map(r=>r.release_date))];
+  app.innerHTML = `<div class="wrap">
+    <button class="crumb" data-href="home"><svg><use href="#i-back"/></svg>Home</button>
+    <div class="lhead"><h1 class="cond">New comics</h1><span class="meta">Release calendar · new issues every Wednesday</span></div>
+    ${all.length?`<div class="reltoggle" role="group" aria-label="Which releases">
+      <button data-relmode="mine" aria-pressed="${mode==="mine"}">On Meanwhile <span>${mine.length}</span></button>
+      <button data-relmode="all" aria-pressed="${mode==="all"}">All <span>${all.length}</span></button></div>`:""}
+    ${!all.length?`<p class="relempty">Release dates are on the way. Check back soon.</p>`
+      : !list.length?`<p class="relempty">None of the series on Meanwhile have new issues in the next few weeks. <button class="link" data-relmode="all">See everything coming out</button></p>`
+      : days.map(d=>{ const items=list.filter(r=>r.release_date===d); return `<section class="relday"><div class="shead"><h2 class="cond">${relWhen(d)}</h2><span class="meta">${relLong(d)} · ${items.length} comic${items.length===1?"":"s"}</span></div>
+        <div class="grid">${items.map(releaseCard).join("")}</div></section>`; }).join("")}
+    <p class="meta relcredit">Release dates from <a href="https://comicvine.gamespot.com/" target="_blank" rel="noopener">Comic Vine</a>. Dates can shift, so check with your shop.</p>
+  </div>`;
+}
+function releasesMeta(){
+  const now=upcoming().filter(r=>relWhen(r.release_date)==="This week");
+  const names=[...new Set(now.map(r=>r.title))].slice(0,5).join(", ");
+  return {title:"New comics this week: comic book release calendar · Meanwhile…",
+    desc:(now.length?`${now.length} new comics out this week${names?", including "+names:""}. `:"")+"Weekly comic book release dates, with recaps of the previous issue so you're ready for the next one."};
+}
+
 /* ---------- home ---------- */
 function home(){
   const latest = allIssues().filter(x=>x.i.recap).reverse();
@@ -705,6 +779,11 @@ function home(){
   <section class="sec"><div class="wrap"><div class="shead"><h2 class="cond">Latest</h2><a class="seeall" href="#all-latest">See all <span>${latest.length}</span>${ARROW}</a></div></div>
     <div class="rail">${latest.filter(x=>x!==lead).slice(0,RAIL_MAX).map(recapCard).join("")}</div>
   </section>
+
+  ${(()=>{ const wk=upcoming().filter(r=>relWhen(r.release_date)==="This week"); if(!wk.length) return "";
+    const mineFirst=[...wk].sort((a,b)=>(!!relPrev(b))-(!!relPrev(a)) || (!!b.series_id)-(!!a.series_id));
+    return `<section class="sec"><div class="wrap"><div class="shead"><h2 class="cond">Out this week</h2><a class="seeall" href="/releases">Calendar <span>${wk.length}</span>${ARROW}</a></div></div>
+    <div class="rail">${mineFirst.slice(0,RAIL_MAX).map(releaseCard).join("")}</div></section>`; })()}
 
   <section class="sec"><div class="wrap"><div class="shead"><h2 class="cond">Popular</h2><a class="seeall" href="#all-series">See all <span>${SERIES.length}</span>${ARROW}</a></div></div>
     <div class="rail">${popularSeries().slice(0,RAIL_MAX).map(seriesCard).join("")}</div>
@@ -802,6 +881,7 @@ function catchSheet(s,i){
       return `<li><button class="row" data-href="${key(s,x.n)}"><span class="no disp">#${x.n}</span><div><b>${x.missing?`Issue #${x.n}`:esc(issueTitle(s,x))}</b></div><span class="go" aria-hidden="true"><svg viewBox="0 0 40 16"><path d="M1 8h36M30 2l7 6-7 6" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="butt" stroke-linejoin="miter"/></svg></span></button></li>`;
     }).join("")}</ul>
     <button class="btn solid" style="width:100%;margin-top:14px" data-close>Done</button></div>`;
+  linkify(el);
   document.body.appendChild(el);
   document.body.style.overflow="hidden";
   (()=>{ const box=el.querySelector(".box"), zone=el.querySelector(".grabzone"); if(!zone) return;
@@ -842,6 +922,7 @@ function search(v){
   });
   hits.innerHTML = found.length ? found.slice(0,6).map(({s,i})=>`<li><button class="hit ${i.recap?"":"dead"}" ${i.recap?`data-href="${key(s,i.n)}"`:`data-href="${s.id}"`}><div class="thumb sm">${img(i.cover,i.n)}</div><div><span class="meta">${esc(s.publisher)}</span><b>${esc(s.title)} #${i.n}</b></div>${i.recap?"":`<span class="tag na">Unavailable</span>`}</button></li>`).join("") :
     `<li class="none"><b>No recaps for "${esc(v)}" yet.</b><br>The library is just getting started.<br><button class="btn" style="height:40px;padding:0 16px;display:inline-flex" data-request="${esc(v)}">Ask for this one</button></li>`;
+  linkify(hits);
 }
 q.addEventListener("input", ()=>search(q.value));
 let sTimer; q.addEventListener("input", ()=>{ clearTimeout(sTimer); sTimer=setTimeout(()=>{ if(q.value.trim().length>1) analytics.event("search",{ search_term:q.value.trim() }); },1200); });
@@ -908,29 +989,53 @@ function legalView(id){
 /* ---------- routing ---------- */
 function route(){
   document.querySelectorAll(".sheet").forEach(x=>x.remove());
-  const h = location.hash.slice(1) || "home";
+  const h = H(location.pathname);
   const pb = PUBLISHERS.find(x=>x.id===h), s = findSeries(h);
   if(LEGAL[h]) legalView(h);
   else if(LISTS[h]) listView(h);
+  else if(h==="releases") releasesView();
   else if(pb && seriesBy(pb.id).length) publisherView(pb);
   else if(s) seriesView(s);
   else {
     const m = h.match(/^(.*)-(\d+)$/), ss = m && findSeries(m[1]), ii = ss && ss.issues.find(x=>x.n===+m[2]);
     if(ii && ii.recap){ recapView(ss,ii); bumpView(key(ss,ii.n)); }
     else if(ii) seriesView(ss);
-    else home();
+    else if(h==="home") home();
+    else notFound();
   }
+  linkify(document); setMeta();
   window.scrollTo(0,0);
   ads.fill(app);
   analytics.page(document.querySelector("#app h1")?.textContent || "Home");
-  const cur=location.hash.slice(1); const mm=cur.match(/^(.*)-(\d+)$/);
+  const cur=H(location.pathname); const mm=cur.match(/^(.*)-(\d+)$/);
   if(mm && findSeries(mm[1])) analytics.event("recap_view",{ series:findSeries(mm[1]).title, issue:+mm[2] });
 }
-window.addEventListener("hashchange", route);
+window.addEventListener("popstate", route);
+window.addEventListener("hashchange", ()=>{ const h=location.hash.slice(1); if(h && !document.getElementById(h)){ history.replaceState(null,"",P(h)); route(); } });
+/* titles, descriptions and preview images for each page (also used by the server) */
+function pageMeta(h){
+  const site="Meanwhile…", tail=" · Meanwhile… comic recaps";
+  const homeD="Spoiler-heavy recaps of the comics you've already read, so you can pick up the next issue without rereading the last one.";
+  if(h==="home") return {title:"Meanwhile… · Comic book recaps", desc:homeD, img:(allIssues().filter(x=>x.i.recap).slice(-1)[0]||{i:{}}).i.cover};
+  if(LEGAL[h]) return {title:LEGAL[h].t+tail, desc:LEGAL[h].t+" for Meanwhile…", noindex:false};
+  if(LISTS[h]) return {title:"All "+LISTS[h].t.toLowerCase()+tail, desc:LISTS[h].sub()+". "+homeD};
+  if(h==="releases") return releasesMeta();
+  const pb=PUBLISHERS.find(x=>x.id===h); if(pb && seriesBy(pb.id).length) return {title:pb.name+" comic recaps"+tail, desc:"Issue-by-issue recaps of "+pb.name+" comics: "+seriesBy(pb.id).map(s=>s.title).slice(0,6).join(", ")+".", img:pb.logo};
+  const s=findSeries(h); if(s) return {title:s.title+" recaps"+tail, desc:"Catch up on "+s.title+" ("+s.publisher+", "+s.year+") with issue-by-issue recaps: "+issueRows(s).map(i=>"#"+i.n).join(", ")+".", img:coverOf(s)};
+  const m=h.match(/^(.*)-(\d+)$/), ss=m&&findSeries(m[1]), ii=ss&&ss.issues.find(x=>x.n===+m[2]);
+  if(ii && ii.recap){ const first=(ii.recap.standard||[])[0]||""; return {title:ss.title+" #"+ii.n+" recap"+(ii.title?": "+ii.title:"")+tail,
+    desc:(first.length>155?first.slice(0,152).replace(/\s+\S*$/,"")+"…":first)||("Recap of "+ss.title+" #"+ii.n), img:ii.cover, type:"article", published:ii.publishedAt}; }
+  return null;
+}
+function setMeta(){ const m=pageMeta(H(location.pathname)); document.title = m ? m.title : "Not found · Meanwhile…"; }
+function notFound(){
+  app.innerHTML=`<div class="wrap"><div class="lhead"><h1 class="cond">Page not found</h1><span class="meta">That recap or page doesn't exist (yet).</span></div>
+    <p><a class="seeall" href="/">Back to all recaps ${ARROW}</a></p></div>`;
+}
 
 document.addEventListener("click", e=>{
   const sh = e.target.closest("[data-share]");
-  if(sh){ analytics.event("share",{ method:sh.dataset.share, content: location.hash.slice(1)||"home" });
+  if(sh){ analytics.event("share",{ method:sh.dataset.share, content: H(location.pathname) });
     if(sh.dataset.copy){ e.preventDefault();
       const done=()=>toast("Link copied");
       try{ navigator.clipboard.writeText(sh.dataset.copy).then(done,()=>fallbackCopy(sh.dataset.copy)); }catch(err){ fallbackCopy(sh.dataset.copy); }
@@ -941,10 +1046,15 @@ document.addEventListener("click", e=>{
     if(needsBanner()) showConsent(); else toast("No tracking is set up yet"); return; }
   const cb = e.target.closest("[data-consent]");
   if(cb){ consent.set(cb.dataset.consent); document.getElementById("consent")?.remove(); if(canTrack()){ startTracking(); analytics.page(document.querySelector("#app h1")?.textContent||"Home"); } return; }
+  const ln = e.target.closest("a[href]");
+  if(ln){ const href=ln.getAttribute("href");
+    if(href.startsWith("/") && !href.startsWith("//") && !ln.target && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey){ e.preventDefault(); go(H(href)); }
+    return; }
   const t = e.target.closest("button"); if(!t) return;
   if(t.hasAttribute("data-search")){ sb.hidden ? openSearch() : closeSearch(); return; }
   if(t.hasAttribute("data-closesearch")){ closeSearch(); return; }
   if(t.dataset.href){ go(t.dataset.href); return; }
+  if(t.dataset.relmode){ relMode=t.dataset.relmode; releasesView(); linkify(app); return; }
   if(t.dataset.request!==undefined){ sbFetch("requests",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify({query:t.dataset.request.slice(0,200)})}).catch(()=>{}); toast("Noted — added to the list"); return; }
   if(!app.contains(t)) return;
   const cur = app.dataset.cur && app.dataset.cur.match(/^(.*)-(\d+)$/);
@@ -964,8 +1074,8 @@ const bar=document.getElementById("bar");
 new IntersectionObserver(([e])=>bar.classList.toggle("show",!e.isIntersecting)).observe(document.getElementById("mast"));
 if(canTrack()) startTracking();
 document.getElementById("yr").textContent=new Date().getFullYear();
-app.innerHTML=`<div class="wrap loading"><p class="meta">Loading recaps…</p></div>`;
-loadData().then(()=>{ route(); showConsent(); }).catch(err=>{ console.error(err);
+if(!document.getElementById("mw-data")) app.innerHTML=`<div class="wrap loading"><p class="meta">Loading recaps…</p></div>`;
+loadData().then(()=>{ if(location.hash.length>1){ history.replaceState(null,"",P(location.hash.slice(1))); } route(); showConsent(); }).catch(err=>{ console.error(err);
   app.innerHTML=`<div class="wrap loading"><h1 class="cond">Couldn't load recaps</h1><p>Please refresh the page in a moment.</p></div>`; });
 </script>
 </body>

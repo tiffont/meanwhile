@@ -60,7 +60,7 @@ async function run(key: string) {
   for (let k = 0; k < missing.length && budget(); k += 100) {
     const chunk = missing.slice(k, k + 100);
     const j = await cv("volumes", { filter: `id:${chunk.join("|")}`, field_list: "id,name,publisher,start_year", limit: "100" }, key);
-    const rows = j.results.map((v: any) => ({ id: v.id, name: v.name, publisher: v.publisher?.name || null, start_year: +v.start_year || null }));
+    const rows = [...new Map(j.results.map((v: any) => [v.id, v])).values()].map((v: any) => ({ id: v.id, name: v.name, publisher: v.publisher?.name || null, start_year: +v.start_year || null }));
     rows.forEach((v: any) => vols.set(v.id, v));
     if (rows.length) await db("cv_volumes", { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify(rows) });
   }
@@ -71,7 +71,10 @@ async function run(key: string) {
   const pubBy = new Map(pubs.map((p) => [pubNorm(p.name), p.id]));
   const seriesBy = new Map(series.map((s) => [s.publisher_id + ":" + norm(s.title), s.id]));
 
+  const seen = new Set<string>();
   const rows = issues.flatMap((i) => {
+    if (seen.has(String(i.id))) return []; // Comic Vine can repeat an issue across pages
+    seen.add(String(i.id));
     const v = vols.get(i.volume?.id);
     const publisher_id = v && pubBy.get(pubNorm(v.publisher || ""));
     if (!publisher_id || !i.store_date) return [];

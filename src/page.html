@@ -745,7 +745,7 @@ function releasesView(){
       : !list.length?`<p class="relempty">None of the series on Meanwhile have new issues this week or last. <button class="link" data-relmode="all">See everything that's new</button></p>`
       : days.map(d=>{ const items=list.filter(r=>r.release_date===d); return `<section class="relday"><div class="shead"><h2 class="cond">${relWhen(d)}</h2><span class="meta">${relLong(d)} · ${items.length} comic${items.length===1?"":"s"}</span></div>
         <div class="grid">${items.map(releaseCard).join("")}</div></section>`; }).join("")}
-    <p class="meta relcredit">Release dates from <a href="https://comicvine.gamespot.com/" target="_blank" rel="noopener">Comic Vine</a>. Dates can shift, so check with your shop.</p>
+    <p class="meta relcredit">Release dates from the <a href="https://www.comics.org/" target="_blank" rel="noopener">Grand Comics Database</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>) and <a href="https://comicvine.gamespot.com/" target="_blank" rel="noopener">Comic Vine</a>. Dates can shift, so check with your shop.</p>
   </div>`;
 }
 function releasesMeta(){

@@ -716,7 +716,7 @@ function listView(id){
 /* ---------- release calendar ---------- */
 const rdate = d=>{ const [y,m,dd]=d.split("-").map(Number); return new Date(y,m-1,dd); };
 const weekStart = d=>{ const x=new Date(d); x.setHours(0,0,0,0); x.setDate(x.getDate()-x.getDay()); return x; };
-function relWhen(d){ const w=(weekStart(rdate(d))-weekStart(new Date()))/(7*864e5);
+function relWhen(d){ const w=Math.round((weekStart(rdate(d))-weekStart(new Date()))/(7*864e5));
   return w===0?"This week":w===1?"Next week":w===-1?"Last week":rdate(d).toLocaleDateString("en-US",{month:"long",day:"numeric"}); }
 const relLong = d=>rdate(d).toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"});
 const relNum = r=>r.number?" #"+r.number:"";
@@ -726,29 +726,33 @@ function relPrev(r){ const s=r.series_id&&findSeries(r.series_id); if(!s) return
 const releaseCard = r=>{ const p=relPrev(r), s=r.series_id&&findSeries(r.series_id);
   const inner=`<div class="img">${r.cover_url?`<img src="${esc(r.cover_url)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`:""}</div><b>${esc(r.title)}${esc(relNum(r))}</b><span class="meta">${esc(r.publisher||"")}</span>${p?`<span class="relcatch">Recap of #${p.i.n} ${ARROW}</span>`:""}`;
   return p ? `<button class="card rel" data-href="${key(p.s,p.i.n)}">${inner}</button>` : s ? `<button class="card rel" data-href="${s.id}">${inner}</button>` : `<div class="card rel">${inner}</div>`; };
-const upcoming = ()=>{ const ws=weekStart(new Date()); return RELEASES.filter(r=>rdate(r.release_date)>=ws); };
+/* this week and last week (Comic Vine fills dates in around release day), newest first */
+const upcoming = ()=>{ const ws=weekStart(new Date()); ws.setDate(ws.getDate()-7);
+  return RELEASES.filter(r=>rdate(r.release_date)>=ws).sort((a,b)=>a.release_date<b.release_date?1:a.release_date>b.release_date?-1:0); };
+/* the newest week that has releases, for the home rail */
+const newestWeek = ()=>{ const all=upcoming(); if(!all.length) return []; const w=relWhen(all[0].release_date); return all.filter(r=>relWhen(r.release_date)===w); };
 function releasesView(){
   const all=upcoming(), mine=all.filter(r=>r.series_id&&findSeries(r.series_id));
   const mode = relMode || (mine.length?"mine":"all"), list = mode==="mine"?mine:all;
   const days=[...new Set(list.map(r=>r.release_date))];
   app.innerHTML = `<div class="wrap">
     <button class="crumb" data-href="home"><svg><use href="#i-back"/></svg>Home</button>
-    <div class="lhead"><h1 class="cond">New comics</h1><span class="meta">Release calendar · new issues every Wednesday</span></div>
+    <div class="lhead"><h1 class="cond">New comics</h1><span class="meta">This week and last · new issues every Wednesday</span></div>
     ${all.length?`<div class="reltoggle" role="group" aria-label="Which releases">
       <button data-relmode="mine" aria-pressed="${mode==="mine"}">On Meanwhile <span>${mine.length}</span></button>
       <button data-relmode="all" aria-pressed="${mode==="all"}">All <span>${all.length}</span></button></div>`:""}
-    ${!all.length?`<p class="relempty">Release dates are on the way. Check back soon.</p>`
-      : !list.length?`<p class="relempty">None of the series on Meanwhile have new issues in the next few weeks. <button class="link" data-relmode="all">See everything coming out</button></p>`
+    ${!all.length?`<p class="relempty">This week's comics are on the way. Check back Wednesday.</p>`
+      : !list.length?`<p class="relempty">None of the series on Meanwhile have new issues this week or last. <button class="link" data-relmode="all">See everything that's new</button></p>`
       : days.map(d=>{ const items=list.filter(r=>r.release_date===d); return `<section class="relday"><div class="shead"><h2 class="cond">${relWhen(d)}</h2><span class="meta">${relLong(d)} · ${items.length} comic${items.length===1?"":"s"}</span></div>
         <div class="grid">${items.map(releaseCard).join("")}</div></section>`; }).join("")}
     <p class="meta relcredit">Release dates from <a href="https://comicvine.gamespot.com/" target="_blank" rel="noopener">Comic Vine</a>. Dates can shift, so check with your shop.</p>
   </div>`;
 }
 function releasesMeta(){
-  const now=upcoming().filter(r=>relWhen(r.release_date)==="This week");
+  const now=newestWeek();
   const names=[...new Set(now.map(r=>r.title))].slice(0,5).join(", ");
-  return {title:"New comics this week: comic book release calendar · Meanwhile…",
-    desc:(now.length?`${now.length} new comics out this week${names?", including "+names:""}. `:"")+"Weekly comic book release dates, with recaps of the previous issue so you're ready for the next one."};
+  return {title:"New comics this week · Meanwhile…",
+    desc:(now.length?`${now.length} new comics out ${now.length&&relWhen(now[0].release_date)==="Last week"?"last week":"this week"}${names?", including "+names:""}. `:"")+"New comic books every week, with recaps of the previous issue so you're caught up before you read."};
 }
 
 /* ---------- home ---------- */
@@ -780,9 +784,9 @@ function home(){
     <div class="rail">${latest.filter(x=>x!==lead).slice(0,RAIL_MAX).map(recapCard).join("")}</div>
   </section>
 
-  ${(()=>{ const wk=upcoming().filter(r=>relWhen(r.release_date)==="This week"); if(!wk.length) return "";
+  ${(()=>{ const wk=newestWeek(); if(!wk.length) return ""; const lbl=relWhen(wk[0].release_date)==="Last week"?"New last week":"New this week";
     const mineFirst=[...wk].sort((a,b)=>(!!relPrev(b))-(!!relPrev(a)) || (!!b.series_id)-(!!a.series_id));
-    return `<section class="sec"><div class="wrap"><div class="shead"><h2 class="cond">Out this week</h2><a class="seeall" href="/releases">Calendar <span>${wk.length}</span>${ARROW}</a></div></div>
+    return `<section class="sec"><div class="wrap"><div class="shead"><h2 class="cond">${lbl}</h2><a class="seeall" href="/releases">See all <span>${wk.length}</span>${ARROW}</a></div></div>
     <div class="rail">${mineFirst.slice(0,RAIL_MAX).map(releaseCard).join("")}</div></section>`; })()}
 
   <section class="sec"><div class="wrap"><div class="shead"><h2 class="cond">Popular</h2><a class="seeall" href="#all-series">See all <span>${SERIES.length}</span>${ARROW}</a></div></div>

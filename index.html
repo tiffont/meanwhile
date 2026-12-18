@@ -706,7 +706,7 @@ function home(){
     <div class="rail">${latest.filter(x=>x!==lead).slice(0,RAIL_MAX).map(recapCard).join("")}</div>
   </section>
 
-  <section class="sec"><div class="wrap"><div class="shead"><h2 class="cond">Popular</h2><a class="seeall" href="#all-series">See all <span>${SERIES.length}</span>${ARROW}</a></div></div>
+  <section class="sec"><div class="wrap"><div class="shead"><h2 class="cond">Series</h2><a class="seeall" href="#all-series">See all <span>${SERIES.length}</span>${ARROW}</a></div></div>
     <div class="rail">${popularSeries().slice(0,RAIL_MAX).map(seriesCard).join("")}</div>
   </section>
 

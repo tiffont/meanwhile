@@ -816,7 +816,7 @@ function home(){
     return `<section class="sec"><div class="wrap"><div class="shead"><h2 class="cond">${lbl}</h2><a class="seeall" href="/releases">See all <span>${wk.length}</span>${ARROW}</a></div></div>
     <div class="wrap"><ul class="rellist">${mineFirst.slice(0,6).map(r=>releaseRow(r,true)).join("")}</ul></div></section>`; })()}
 
-  <section class="sec"><div class="wrap"><div class="shead"><h2 class="cond">Popular</h2><a class="seeall" href="#all-series">See all <span>${SERIES.length}</span>${ARROW}</a></div></div>
+  <section class="sec"><div class="wrap"><div class="shead"><h2 class="cond">Series</h2><a class="seeall" href="#all-series">See all <span>${SERIES.length}</span>${ARROW}</a></div></div>
     <div class="rail">${popularSeries().slice(0,RAIL_MAX).map(seriesCard).join("")}</div>
   </section>
 

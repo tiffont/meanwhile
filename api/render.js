@@ -13,7 +13,7 @@ function headTags(meta, url, site, h) {
   const t = [
     `<meta name="description" content="${esc(meta.desc)}">`,
     `<link rel="canonical" href="${esc(url)}">`,
-    `<meta property="og:site_name" content="Meanwhile…">`,
+    `<meta property="og:site_name" content="Meanwhile">`,
     `<meta property="og:type" content="${meta.type || "website"}">`,
     `<meta property="og:title" content="${esc(meta.title)}">`,
     `<meta property="og:description" content="${esc(meta.desc)}">`,
@@ -64,13 +64,13 @@ module.exports = async (req, res) => {
   const doc = w.document;
   doc.querySelectorAll(".sheet,#consent,.toast").forEach((x) => x.remove());
   const url = site + (h === "home" ? "/" : pathname);
-  const m = meta || { title: "Page not found · Meanwhile…", desc: "That page doesn't exist.", noindex: true };
+  const m = meta || { title: "Page not found · Meanwhile", desc: "That page doesn't exist.", noindex: true };
   if (meta && meta.type === "article") {
-    m.ld = { "@context": "https://schema.org", "@type": "Article", headline: meta.title.replace(/ · Meanwhile… comic recaps$/, ""),
+    m.ld = { "@context": "https://schema.org", "@type": "Article", headline: meta.title.replace(/ · Meanwhile comic recaps$/, ""),
       description: meta.desc, image: meta.img ? [meta.img] : undefined, datePublished: meta.published, mainEntityOfPage: url,
-      publisher: { "@type": "Organization", name: "Meanwhile…", logo: { "@type": "ImageObject", url: site + "/icon-512.png" } } };
+      publisher: { "@type": "Organization", name: "Meanwhile", logo: { "@type": "ImageObject", url: site + "/icon-512.png" } } };
   } else if (h === "home") {
-    m.ld = { "@context": "https://schema.org", "@type": "WebSite", name: "Meanwhile…", url: site + "/" };
+    m.ld = { "@context": "https://schema.org", "@type": "WebSite", name: "Meanwhile", url: site + "/" };
   }
   doc.title = m.title;
   doc.querySelectorAll('meta[name="description"],link[rel="canonical"],meta[property^="og:"],meta[name^="twitter:"]').forEach((x) => x.remove());

@@ -241,18 +241,9 @@ a.tag.link:hover{background:var(--lime);color:var(--lime-ink);border-color:var(-
 .feat:hover .fgo svg{transform:translateX(5px)}
 @media (max-width:700px){.feat{grid-template-columns:1fr;gap:18px;padding:12px}.feat .fimg{aspect-ratio:4/5}.feat .ftxt{padding:0 6px 8px}}
 
-.sheet.about .box{max-width:580px;padding:22px 22px calc(22px + env(safe-area-inset-bottom,0))}
-.sheet.about .ahead{display:none}
-@media (max-width:599px){
-.sheet.about .box{height:100dvh;max-height:100dvh;border:0;border-radius:0;padding:0 18px calc(20px + env(safe-area-inset-bottom,0))}
-.sheet.about .ahead{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:2;margin:0 -18px 18px;padding:calc(10px + env(safe-area-inset-top,0)) 10px 10px 18px;background:var(--paper);border-bottom:1px solid var(--rule)}
-.sheet.about .ahead b{font-family:var(--display);font-weight:800;font-stretch:75%;text-transform:uppercase;font-size:1.4rem;letter-spacing:-.01em}
-.sheet.about .ahead button{display:grid;place-items:center;width:44px;height:44px;color:var(--ink)}
-}
-.sheet.about .shot{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--rule);margin:0 0 30px;background:#fff}
-.sheet.about h3{font-size:clamp(2.9rem,12vw,4.2rem);line-height:.86;margin:0 0 24px}
-.sheet.about p{font-size:1rem;color:var(--ink);line-height:1.6;margin:0 0 16px}
 /* legal + footer */
+.lbody .shot{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--rule);margin:18px 0 28px;background:#fff}
+.lbody h2.ahl{font-family:var(--display);font-stretch:75%;font-weight:800;text-transform:uppercase;font-size:clamp(2rem,7vw,2.8rem);line-height:.9;margin:0 0 20px}
 .fgrid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px 48px;align-items:end}
 .fabout{font-size:.9rem;line-height:1.6;color:#a8a8a8;margin:12px 0 0!important;max-width:52ch}
 .fabout .spoil-note{font-weight:700}
@@ -506,7 +497,7 @@ a.card,a.feat,a.row,a.pub,a.hit,a.crumb{color:inherit;text-decoration:none}
 <footer><div class="wrap fgrid">
 <div class="fmain"><div class="fbrand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="logo">Meanwhile…</span></div>
 <p class="fabout">Quick recaps of comics you've already read, so you can jump into the next issue without rereading the last one. <b class="spoil-note">Heads up: this is not a spoiler-free site.</b></p></div>
-<nav class="flinks" aria-label="Legal"><button type="button" data-about>About</button><a href="/releases">Releases</a><a href="#terms">Terms</a><a href="#privacy">Privacy</a></nav>
+<nav class="flinks" aria-label="Legal"><a href="#about">About</a><a href="/releases">Releases</a><a href="#terms">Terms</a><a href="#privacy">Privacy</a></nav>
 <p class="fcopy">© <span id="yr"></span> Meanwhile</p></div></footer>
 <div class="toast" id="toast"></div>
 
@@ -949,25 +940,6 @@ function catchSheet(s,i){
 }
 
 
-function aboutSheet(){
-  if(document.querySelector(".sheet")) return;
-  const el=document.createElement("div");
-  el.className="sheet about";
-  el.innerHTML=`<div class="box" role="dialog" aria-modal="true" aria-label="About Meanwhile">
-    <div class="ahead"><b>About</b><button type="button" data-close aria-label="Close"><svg width="22" height="22"><use href="#i-x"/></svg></button></div>
-    <img class="shot" src="/about-post.png" width="593" height="337" alt="A Reddit post on r/comicbooks asking: Is there a website for short comic summaries? The poster forgets what happened in the last issue, finds publisher descriptions too vague and Wikipedia too much.">
-    <h3 class="cond">Wait, what happened last issue?</h3>
-    <p>That was my problem. A new issue would come out, and I couldn't remember how the last one ended. So I went looking for a site with short recaps, and found this post instead: someone else with the exact same problem, asking the same question.</p>
-    <p>Publisher blurbs were too vague. Wikipedia was too much. So I made the thing we were both looking for.</p>
-    <p>Every issue on Meanwhile gets a short recap: what happened, who's in it, three things to remember, and where it left off. Read it in a minute, then pick up the next one.</p>
-    <button class="btn solid" style="width:100%;margin-top:30px" data-close>Got it</button></div>`;
-  document.body.appendChild(el);
-  document.body.style.overflow="hidden";
-  new MutationObserver((m,o)=>{ if(!document.body.contains(el)){ document.body.style.overflow=""; o.disconnect(); } }).observe(document.body,{childList:true});
-  el.addEventListener("click",e=>{ const b=e.target.closest("button"); if(e.target===el || (b && b.hasAttribute("data-close"))) closeSheet(el); });
-  el.querySelector(".btn[data-close]").focus({preventScroll:true});
-}
-document.addEventListener("click",e=>{ if(e.target.closest("[data-about]")){ e.preventDefault(); aboutSheet(); } });
 /* ---------- search ---------- */
 const sb = document.getElementById("searchbox"), q = document.getElementById("q"), hits = document.getElementById("hits");
 function openSearch(){ sb.hidden=false; window.scrollTo({top:0}); q.focus(); }
@@ -993,6 +965,13 @@ let sTimer; q.addEventListener("input", ()=>{ clearTimeout(sTimer); sTimer=setTi
 /* ---------- legal pages ---------- */
 const mail = e=>`<a href="mailto:${esc(e)}">${esc(e)}</a>`;
 const LEGAL = {
+  about: {t:"About", plain:true, body:()=>`
+    <img class="shot" src="/about-post.png" width="593" height="337" alt="A Reddit post on r/comicbooks asking: Is there a website for short comic summaries? The poster forgets what happened in the last issue, finds publisher descriptions too vague and Wikipedia too much.">
+    <h2 class="ahl">Wait, what happened last issue?</h2>
+    <p>That was my problem. A new issue would come out, and I couldn't remember how the last one ended. So I went looking for a site with short recaps, and found this post instead: someone else with the exact same problem, asking the same question.</p>
+    <p>Publisher blurbs were too vague. Wikipedia was too much. So I made the thing we were both looking for.</p>
+    <p>Every issue on Meanwhile gets a short recap: what happened, who's in it, three things to remember, and where it left off. Read it in a minute, then pick up the next one.</p>
+`},
   terms: {t:"Terms of Use", body:()=>`
     <p>These terms apply to your use of Meanwhile (the "Site"), run by ${esc(CONFIG.ownerName)} ("we", "us"). By using the Site you agree to them. If you don't agree, please don't use the Site.</p>
     <h2>What the Site is</h2>
@@ -1043,9 +1022,9 @@ function legalView(id){
   app.innerHTML=`<div class="wrap"><article class="legal">
     <button class="crumb" data-href="home"><svg><use href="#i-back"/></svg>Home</button>
     <h1 class="cond">${L.t}</h1>
-    ${id==="contact"?"":`<p class="meta">Last updated ${esc(CONFIG.legalUpdated)}</p>`}
+    ${id==="contact"||L.plain?"":`<p class="meta">Last updated ${esc(CONFIG.legalUpdated)}</p>`}
     <div class="lbody">${L.body()}</div>
-    <p class="lnote">This page is a general template, not legal advice.</p>
+    ${L.plain?"":`<p class="lnote">This page is a general template, not legal advice.</p>`}
   </article></div>`;
 }
 /* ---------- routing ---------- */

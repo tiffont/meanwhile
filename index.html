@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Meanwhile… — comic recaps</title>
+<title>Meanwhile — comic recaps</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111'/%3E%3Crect x='11' y='15' width='11' height='34' rx='5.5' fill='none' stroke='%23fff' stroke-width='3'/%3E%3Crect x='26.5' y='15' width='11' height='34' rx='5.5' fill='%23c7e47f' stroke='%23c7e47f' stroke-width='3'/%3E%3Crect x='42' y='15' width='11' height='34' rx='5.5' fill='none' stroke='%23fff' stroke-width='3'/%3E%3C/svg%3E">
 <meta name="theme-color" content="#111111">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -471,7 +471,7 @@ footer p{margin:10px 0 0;font-size:.78rem;max-width:52ch}
 <div class="fmain"><div class="fbrand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="logo">Meanwhile…</span></div>
 <p class="fabout">Quick recaps of comics you've already read, so you can jump into the next issue without rereading the last one. <b class="spoil-note">Heads up: this is not a spoiler-free site.</b></p></div>
 <nav class="flinks" aria-label="Legal"><button type="button" data-about>About</button><a href="#terms">Terms</a><a href="#privacy">Privacy</a></nav>
-<p class="fcopy">© <span id="yr"></span> Meanwhile…</p></div></footer>
+<p class="fcopy">© <span id="yr"></span> Meanwhile</p></div></footer>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -482,7 +482,7 @@ document.documentElement.dataset.theme="dark";
    ===================================================================== */
 const CONFIG = {
   siteUrl: "https://meanwhile-comic-recaps.vercel.app",                    // e.g. "https://meanwhile.app" — used in share links (falls back to the current URL)
-  siteName: "Meanwhile…",
+  siteName: "Meanwhile",
   ownerName: "Meanwhile",   // legal owner shown in the policies
   mailingAddress: "",    // needed if you register a DMCA agent
   legalUpdated: "November 7, 2026",
@@ -494,7 +494,7 @@ const CONFIG = {
   },
   houseAds: [                     // shown when an AdSense unit isn't set (or is blocked) — your own promos/sponsors
     {title:"Your comic shop here", text:"Advertise to readers who are about to pick up their next issue.", cta:"Advertise", href:"#"},
-    {title:"Never lose the plot", text:"Bookmark Meanwhile… and check back before every new issue.", cta:"Browse recaps", href:"#all-latest"}
+    {title:"Never lose the plot", text:"Bookmark Meanwhile and check back before every new issue.", cta:"Browse recaps", href:"#all-latest"}
   ],
   requireConsent: true            // show the cookie banner before analytics/ads load
 };
@@ -754,7 +754,7 @@ function seriesView(s){
     <div class="phead"><div class="cov">${img(coverOf(s),s.issues.length)}</div><div><a class="tag link" href="#${s.publisherId}">${esc(s.publisher)}</a><h1 class="cond">${esc(s.title)}</h1><p>${s.year} · ${esc(s.publisher)} · ${esc(s.creators)} · art by ${esc(s.art)}</p></div></div>
     <ul class="rows">${issueRows(s).map(i=>{ if(i.missing) return `<li><div class="row dead"><span class="no disp">${i.range?`#${i.range[0]}–${i.range[1]}`:`#${i.n}`}</span><div><b>${i.range?`Issues #${i.range[0]}–#${i.range[1]}`:`Issue #${i.n}`}</b></div><span class="tag na">Unavailable</span></div></li>`; const r=readSet.has(key(s,i.n));
       return `<li><button class="row ${i.recap?"":"dead"}" ${i.recap?`data-href="${key(s,i.n)}"`:"disabled"}><span class="no disp">#${i.n}</span><div><b>${esc(issueTitle(s,i))}</b></div>${i.recap?`<span class="go" aria-hidden="true"><svg viewBox="0 0 40 16"><path d="M1 8h36M30 2l7 6-7 6" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="butt" stroke-linejoin="miter"/></svg></span>`:`<span class="tag na">Unavailable</span>`}</button></li>`;}).join("")}</ul>
-    <div class="sharefoot">${shareBar(s.id, `${s.title} recaps on Meanwhile…`, "Share this series")}</div>
+    <div class="sharefoot">${shareBar(s.id, `${s.title} recaps on Meanwhile`, "Share this series")}</div>
   </div>`;
 }
 
@@ -842,13 +842,13 @@ function aboutSheet(){
   if(document.querySelector(".sheet")) return;
   const el=document.createElement("div");
   el.className="sheet about";
-  el.innerHTML=`<div class="box" role="dialog" aria-modal="true" aria-label="About Meanwhile…">
+  el.innerHTML=`<div class="box" role="dialog" aria-modal="true" aria-label="About Meanwhile">
     <div class="ahead"><b>About</b><button type="button" data-close aria-label="Close"><svg width="22" height="22"><use href="#i-x"/></svg></button></div>
     <img class="shot" src="/about-post.png" width="593" height="337" alt="A Reddit post on r/comicbooks asking: Is there a website for short comic summaries? The poster forgets what happened in the last issue, finds publisher descriptions too vague and Wikipedia too much.">
     <h3 class="cond">Wait, what happened last issue?</h3>
     <p>That was my problem. A new issue would come out, and I couldn't remember how the last one ended. So I went looking for a site with short recaps, and found this post instead: someone else with the exact same problem, asking the same question.</p>
     <p>Publisher blurbs were too vague. Wikipedia was too much. So I made the thing we were both looking for.</p>
-    <p>Every issue on Meanwhile… gets a short recap: what happened, who's in it, three things to remember, and where it left off. Read it in a minute, then pick up the next one.</p>
+    <p>Every issue on Meanwhile gets a short recap: what happened, who's in it, three things to remember, and where it left off. Read it in a minute, then pick up the next one.</p>
     <button class="btn solid" style="width:100%;margin-top:30px" data-close>Got it</button></div>`;
   document.body.appendChild(el);
   document.body.style.overflow="hidden";
@@ -882,9 +882,9 @@ let sTimer; q.addEventListener("input", ()=>{ clearTimeout(sTimer); sTimer=setTi
 const mail = e=>`<a href="mailto:${esc(e)}">${esc(e)}</a>`;
 const LEGAL = {
   terms: {t:"Terms of Use", body:()=>`
-    <p>These terms apply to your use of Meanwhile… (the "Site"), run by ${esc(CONFIG.ownerName)} ("we", "us"). By using the Site you agree to them. If you don't agree, please don't use the Site.</p>
+    <p>These terms apply to your use of Meanwhile (the "Site"), run by ${esc(CONFIG.ownerName)} ("we", "us"). By using the Site you agree to them. If you don't agree, please don't use the Site.</p>
     <h2>What the Site is</h2>
-    <p>Meanwhile… publishes short recaps of comic book issues so readers can remember what happened before picking up the next one. It is an independent fan resource and is not affiliated with, endorsed by or sponsored by any publisher, creator or rights holder.</p>
+    <p>Meanwhile publishes short recaps of comic book issues so readers can remember what happened before picking up the next one. It is an independent fan resource and is not affiliated with, endorsed by or sponsored by any publisher, creator or rights holder.</p>
     <h2>Spoilers</h2>
     <p>This is not a spoiler-free site. Every recap covers its issue in full, including twists, deaths and endings. Only read recaps of issues you've already read or don't mind having spoiled.</p>
     <h2>Accuracy and AI assistance</h2>
@@ -903,7 +903,7 @@ const LEGAL = {
     <h2>Contact</h2>
 `},
   privacy: {t:"Privacy Policy", body:()=>`
-    <p>This policy explains what information Meanwhile… (run by ${esc(CONFIG.ownerName)}) collects, how it's used, and the choices you have. We keep it short because we collect very little.</p>
+    <p>This policy explains what information Meanwhile (run by ${esc(CONFIG.ownerName)}) collects, how it's used, and the choices you have. We keep it short because we collect very little.</p>
     <h2>What we don't collect</h2>
     <p>There are no accounts, no sign-ups and no comments, so we don't ask for your name, email or any other personal details to use the Site.</p>
     <h2>Stored on your device</h2>

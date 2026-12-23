@@ -239,7 +239,7 @@ a.tag.link:hover{background:var(--lime);color:var(--lime-ink);border-color:var(-
 .feat .fgo{display:inline-flex;align-items:center;gap:12px;margin-top:8px;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.03em}
 .feat .fgo svg{width:40px;height:16px;color:var(--lime-text);transition:transform .2s}
 .feat:hover .fgo svg{transform:translateX(5px)}
-@media (max-width:700px){.feat{grid-template-columns:1fr;gap:18px;padding:12px}.feat .fimg{aspect-ratio:4/5}.feat .ftxt{padding:0 6px 8px}}
+@media (max-width:700px){.feat{grid-template-columns:1fr;gap:18px;padding:12px}.feat .fimg{aspect-ratio:auto}.feat .fimg:not(:has(img)){aspect-ratio:2/3}.feat .fimg img{position:relative;display:block;height:auto}.feat .ftxt{padding:0 6px 8px}}
 
 /* legal + footer */
 .lbody .shot{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--rule);margin:18px 0 28px;background:#fff}

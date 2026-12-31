@@ -227,8 +227,8 @@ a.tag.link{text-decoration:none;transition:background .15s,color .15s,border-col
 a.tag.link:hover{background:var(--lime);color:var(--lime-ink);border-color:var(--lime)}
 
 /* featured (single) */
-.feat{display:grid;grid-template-columns:minmax(0,360px) 1fr;gap:40px;align-items:center;width:100%;background:var(--well);border-radius:8px;padding:16px;box-shadow:inset 0 0 0 1px var(--edge);text-align:left}
-.feat .fimg{position:relative;aspect-ratio:2/3;border-radius:2px 4px 4px 2px;overflow:hidden;background:var(--skel);
+.feat{display:grid;grid-template-columns:auto 1fr;gap:40px;align-items:stretch;width:100%;background:var(--well);border-radius:8px;padding:16px;box-shadow:inset 0 0 0 1px var(--edge);text-align:left}
+.feat .fimg{position:relative;aspect-ratio:2/3;height:0;min-height:100%;width:auto;border-radius:2px 4px 4px 2px;overflow:hidden;background:var(--skel);
 box-shadow:2px 0 0 -1px #ece7dc,3px 0 0 -1px #8f8a7e,5px 0 0 -2px #ddd7ca,6px 0 0 -2px #77726a,0 0 0 rgba(0,0,0,0),0 0 0 rgba(0,0,0,0);transition:box-shadow .4s ease}
 .feat:hover .fimg{box-shadow:2px 0 0 -1px #ece7dc,3px 0 0 -1px #8f8a7e,5px 0 0 -2px #ddd7ca,6px 0 0 -2px #77726a,6px 24px 44px rgba(0,0,0,.85),2px 8px 14px rgba(0,0,0,.55)}
 .feat .fimg::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
@@ -239,7 +239,7 @@ linear-gradient(90deg,rgba(0,0,0,0) 92%,rgba(0,0,0,.12));
 box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
 .feat .fimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
 
-.feat .ftxt{display:flex;flex-direction:column;align-items:flex-start;gap:14px;padding:8px 16px 8px 0}
+.feat .ftxt{display:flex;flex-direction:column;align-items:flex-start;gap:14px;padding:0 16px 0 0}
 .feat .ftxt .meta{color:var(--ink2)}
 .feat h1{font-family:var(--display);font-stretch:100%;font-weight:800;font-size:clamp(2.2rem,5vw,3.8rem);line-height:1.02;margin:0;letter-spacing:-.025em}
 .feat p{margin:0;font-size:1.15rem;line-height:1.5;color:var(--sub);max-width:60ch}
@@ -257,7 +257,7 @@ box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
 .feat .fgo{display:inline-flex;align-items:center;gap:12px;margin-top:8px;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.03em}
 .feat .fgo svg{width:40px;height:16px;color:var(--lime-text);transition:transform .2s}
 .feat:hover .fgo svg{transform:translateX(5px)}
-@media (max-width:700px){.feat{grid-template-columns:1fr;gap:18px;padding:12px}.feat .fimg{aspect-ratio:auto}.feat .fimg:not(:has(img)){aspect-ratio:2/3}.feat .fimg img{position:relative;display:block;height:auto}.feat .ftxt{padding:0 6px 8px}}
+@media (max-width:700px){.feat{grid-template-columns:1fr;gap:18px;padding:12px}.feat .fimg{aspect-ratio:auto;height:auto;min-height:0;width:100%}.feat .fimg:not(:has(img)){aspect-ratio:2/3}.feat .fimg img{position:relative;display:block;height:auto}.feat .ftxt{padding:0 6px 8px}}
 
 /* legal + footer */
 .lbody .shot{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--rule);margin:18px 0 28px;background:#fff}

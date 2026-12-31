@@ -441,7 +441,9 @@ footer p{margin:10px 0 0;font-size:.78rem;max-width:52ch}
 .rbtn svg{width:16px;height:16px}
 .rbtn:hover:not(:disabled){border-color:var(--ink)}
 .rbtn:disabled{opacity:.3;cursor:default}
-@media (hover:hover) and (pointer:fine) and (min-width:768px){.rnav.on{display:flex}}
+@media (hover:hover) and (pointer:fine){.rnav.on{display:flex}}
+@media (max-width:640px){.rnav{gap:6px}.rbtn{width:34px;height:34px}.shead .seeall svg{display:none}}
+@media (max-width:540px){.shead .seeall span{display:none}.shead{gap:8px}.shead h2{min-width:0}}
 
 /* prominent featured label */
 .feat .ftxt .tag.solid{height:30px;padding:0 14px;font-family:var(--display);font-weight:900;font-stretch:125%;font-size:.8rem;letter-spacing:.02em;box-shadow:none;align-self:flex-start}

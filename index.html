@@ -128,6 +128,16 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .card:active{transform:scale(.98)}
 .card .img{width:100%;aspect-ratio:2/3;background:var(--skel);overflow:hidden;position:relative;border-radius:4px}
 .card .img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* plastic slip-cover overlay */
+.card .img::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;border-radius:inherit;
+background:
+linear-gradient(112deg,rgba(255,255,255,0) 36%,rgba(255,255,255,.34) 44%,rgba(255,255,255,.1) 49%,rgba(255,255,255,0) 53%,rgba(255,255,255,.16) 57%,rgba(255,255,255,0) 61%) 40% 0/250% 100% no-repeat,
+radial-gradient(120% 70% at 0% 0%,rgba(255,255,255,.14),rgba(255,255,255,0) 60%),
+linear-gradient(180deg,rgba(255,255,255,0) 4.6%,rgba(255,255,255,.28) 4.8%,rgba(255,255,255,.06) 5.4%,rgba(255,255,255,0) 6%),
+linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,0) 22%,rgba(255,255,255,0) 78%,rgba(0,0,0,.14));
+box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),inset 0 0 0 4px rgba(255,255,255,.04),inset 0 0 18px rgba(255,255,255,.06);
+transition:background-position .6s cubic-bezier(.2,.8,.2,1)}
+.card:hover .img::after{background-position:75% 0,0 0,0 0,0 0}
 video.hv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;opacity:0;transition:opacity .25s;pointer-events:none;display:block}
 video.hv.on{opacity:1}
 .card .tag,.card b,.card .meta{margin-inline:0}

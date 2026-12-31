@@ -124,13 +124,13 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .rail{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;
   width:calc(100% - 32px);max-width:1148px;margin:0 auto;padding:16px 0 8px;scroll-padding-inline:0}
 .rail::-webkit-scrollbar{display:none}
-.card{flex:none;width:200px;scroll-snap-align:start;display:flex;flex-direction:column;gap:10px;padding:10px 10px 16px;background:var(--well);border-radius:8px;box-shadow:inset 0 0 0 1px var(--edge);transition:transform .15s}
+.card{flex:none;width:200px;scroll-snap-align:start;display:flex;flex-direction:column;gap:10px;padding:0 0 6px;background:none;border-radius:0;transition:transform .15s}
 .card:active{transform:scale(.98)}
 .card .img{width:100%;aspect-ratio:2/3;background:var(--skel);overflow:hidden;position:relative;border-radius:8px}
 .card .img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 video.hv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;opacity:0;transition:opacity .25s;pointer-events:none;display:block}
 video.hv.on{opacity:1}
-.card .tag,.card b,.card .meta{margin-inline:4px}
+.card .tag,.card b,.card .meta{margin-inline:0}
 .card b{font-weight:700;font-size:1.08rem;line-height:1.18}
 .card .meta{color:var(--ink2)}
 .ph{background:repeating-linear-gradient(135deg,var(--ph1) 0 8px,var(--ph2) 8px 16px);display:grid;place-items:center}
@@ -381,7 +381,8 @@ footer p{margin:10px 0 0;font-size:.78rem;max-width:52ch}
 .toast{visibility:hidden}
 .toast{background:var(--lime);color:var(--lime-ink)}
 ::selection{background:var(--lime);color:var(--lime-ink)}
-.card:hover,.pub:not([disabled]):hover{box-shadow:inset 0 0 0 2px var(--lime)}
+.pub:not([disabled]):hover{box-shadow:inset 0 0 0 2px var(--lime)}
+.card .img{transition:box-shadow .15s}.card:hover .img{box-shadow:0 0 0 2px var(--lime)}
 .sfield{border-bottom-color:var(--lime-text)!important}
 .shead{border-bottom-width:1px}
 .shead h2::after{content:"";display:inline-block;width:.18em;height:.18em;border-radius:50%;background:var(--lime-text);margin-left:.08em;vertical-align:baseline}
